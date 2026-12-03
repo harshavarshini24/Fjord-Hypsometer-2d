@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0726: Fjord Hypsometer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050911;
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 14px;
+      gap: 10px;
+    }
+    .hud {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #0d1522;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 10px 16px;
+    }
+    .hud-group { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    .stat-label { font-size: 11px; color: #7da2c4; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-val { font-size: 17px; font-weight: 700; color: #38bdf8; }
+    .stat-val.amber { color: #fbbf24; }
+    .stat-val.rose { color: #fb7185; }
+    button {
+      background: #0ea5e9;
+      color: #04111a;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    button:hover { background: #38bdf8; }
+    button.secondary {
+      background: #162235;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    button.secondary:hover { background: #1e293b; }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 860px;
+      aspect-ratio: 4 / 3;
+      background: #070e19;
+      border: 2px solid #1e3a5f;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 32px rgba(14, 165, 233, 0.14);
+    }
+    canvas { width: 100%; height: 100%; display: block; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 9, 17, 0.91);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 { font-size: 28px; color: #38bdf8; }
+    .overlay p { max-width: 560px; color: #cbd5e1; line-height: 1.5; font-size: 14px; }
+    .controls-row {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #0d1522;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 42px);
+      gap: 5px;
+      user-select: none;
+    }
+    .dpad button { padding: 8px 0; font-size: 14px; }
+    .empty { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-group">
+      <div><div class="stat-label">Level</div><div class="stat-val" id="levelVal">1 / 2</div></div>
+      <div><div class="stat-label">Steps Logged</div><div class="stat-val amber" id="stepsVal">0 / 3</div></div>
+      <div><div class="stat-label">Phase</div><div class="stat-val" id="phaseVal">EXPANSION</div></div>
+      <div><div class="stat-label">Nerve</div><div class="stat-val rose" id="nerveVal">100%</div></div>
+      <div><div class="stat-label">Score</div><div class="stat-val amber" id="scoreVal">0000</div></div>
+      <div><div class="stat-label">Timer</div><div class="stat-val rose" id="timerVal">50.0s</div></div>
+    </div>
+    <div class="hud-group">
+      <button class="secondary" id="soundBtn" type="button">Sound: ON</button>
+      <button id="restartBtn" type="button">Restart</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="gameCanvas" width="840" height="630"></canvas>
+    <div class="overlay" id="overlay">
+      <h1 id="overlayTitle">G0726: Fjord Hypsometer</h1>
+      <p id="overlayDesc">
+        Operate glacier-floe hypsometer rigs across narrow fjord channels. Move with <strong>WASD</strong> or <strong>Arrow Keys</strong>, stand near a rig, and press <strong>SPACE / E</strong> to boil its barometric tube and measure elevation steps while ambient temperature cycles between <strong>EXPANSION</strong> and <strong>CONTRACTION</strong>. Avoid calving icebergs!
+      </p>
+      <button id="startBtn" type="button">START SIMULATION</button>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <div>
+      <strong>Move:</strong> WASD / Arrows &nbsp;|&nbsp;
+      <strong>Boil Tube &amp; Measure Step:</strong> SPACE / E / Button &nbsp;|&nbsp;
+      <strong>Horror:</strong> Cold fjord dread &amp; calving ice
+    </div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button id="boilBtn" type="button">BOIL TUBE (SPACE)</button>
+      <div class="dpad" aria-label="Movement controls">
+        <span class="empty"></span>
+        <button type="button" data-dir="up">▲</button>
+        <span class="empty"></span>
+        <button type="button" data-dir="left">◀</button>
+        <button type="button" data-dir="down">▼</button>
+        <button type="button" data-dir="right">▶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const boilBtn = document.getElementById("boilBtn");
+    const soundBtn = document.getElementById("soundBtn");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayDesc = document.getElementById("overlayDesc");
+
+    const levelVal = document.getElementById("levelVal");
+    const stepsVal = document.getElementById("stepsVal");
+    const phaseVal = document.getElementById("phaseVal");
+    const nerveVal = document.getElementById("nerveVal");
+    const scoreVal = document.getElementById("scoreVal");
+    const timerVal = document.getElementById("timerVal");
+
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playTone(freq = 360, dur = 0.1, type = "sine") {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.055;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    const keys = new Set();
+
+    function boilNearestRig() {
+      if (!state.running) return;
+      let nearest = null;
+      let bestDist = 78;
+      for (const rig of state.rigs) {
+        const d = Math.hypot(state.player.x - rig.x, state.player.y - rig.y);
+        if (d <= bestDist) {
+          bestDist = d;
+          nearest = rig;
+        }
+      }
+      if (!nearest) {
+        state.bannerMsg = "Move next to a HYPSOMETER rig to boil its tube!";
+        state.bannerTimer = 1.2;
+        return;
+      }
+
+      const rate = state.phase === "EXPANSION" ? 28 : 22;
+      nearest.boil = Math.min(100, nearest.boil + rate);
+      state.score += 35;
+      playTone(480 + nearest.boil * 3, 0.09, "triangle");
+
+      if (nearest.boil >= 100 && !nearest.measured) {
+        nearest.measured = true;
+        state.stepsLogged += 1;
+        state.score += 200;
+        state.bannerMsg = `Elevation step ${nearest.elev}m measured!`;
+        state.bannerTimer = 1.8;
+        playTone(760, 0.15, "sine");
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", " "].includes(k)) {
+        e.preventDefault();
+      }
+      if ((k === " " || k === "e") && !keys.has(k)) {
+        boilNearestRig();
+      }
+      keys.add(k);
+    });
+
+    window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+
+    document.querySelectorAll(".dpad button[data-dir]").forEach((btn) => {
+      const map = { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright" };
+      const keyName = map[btn.dataset.dir];
+      const press = () => keys.add(keyName);
+      const release = () => keys.delete(keyName);
+      btn.addEventListener("pointerdown", press);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+    });
+
+    boilBtn.addEventListener("click", boilNearestRig);
+
+    const LEVELS = [
+      {
+        name: "Level 1: Glacial Tutorial Shafts",
+        timeLimit: 50,
+        player: { x: 140, y: 315, r: 14, speed: 225 },
+        floes: [
+          { x: 70, y: 140, w: 160, h: 360 },
+          { x: 340, y: 120, w: 160, h: 390 },
+          { x: 610, y: 140, w: 160, h: 360 }
+        ],
+        shafts: [
+          { x: 250, y: 160, w: 70, h: 310, label: "SHAFT A" },
+          { x: 520, y: 160, w: 70, h: 310, label: "SHAFT B" }
+        ],
+        rigs: [
+          { x: 150, y: 220, boil: 0, measured: false, elev: 42 },
+          { x: 420, y: 420, boil: 0, measured: false, elev: 88 },
+          { x: 690, y: 240, boil: 0, measured: false, elev: 134 }
+        ],
+        icebergs: []
+      },
+      {
+        name: "Level 2: Calving Fjord Finale",
+        timeLimit: 55,
+        player: { x: 120, y: 315, r: 14, speed: 230 },
+        floes: [
+          { x: 65, y: 110, w: 140, h: 410 },
+          { x: 345, y: 110, w: 150, h: 410 },
+          { x: 635, y: 110, w: 145, h: 410 }
+        ],
+        shafts: [
+          { x: 225, y: 140, w: 100, h: 350, label: "DEEP SHAFT 1" },
+          { x: 515, y: 140, w: 100, h: 350, label: "DEEP SHAFT 2" }
+        ],
+        rigs: [
+          { x: 135, y: 190, boil: 0, measured: false, elev: 65 },
+          { x: 420, y: 315, boil: 0, measured: false, elev: 120 },
+          { x: 705, y: 430, boil: 0, measured: false, elev: 195 }
+        ],
+        icebergs: [
+          { x: 275, y: 180, r: 22, vy: 135, minY: 145, maxY: 475 },
+          { x: 565, y: 450, r: 24, vy: -155, minY: 145, maxY: 475 }
+        ]
+      }
+    ];
+
+    let state = {
+      running: false,
+      levelIdx: 0,
+      score: 0,
+      timeLeft: 50,
+      nerve: 100,
+      stepsLogged: 0,
+      phase: "EXPANSION",
+      phaseTimer: 7.0,
+      bannerMsg: "",
+      bannerTimer: 0,
+      player: { x: 140, y: 315, r: 14, speed: 225 },
+      floes: [],
+      shafts: [],
+      rigs: [],
+      icebergs: []
+    };
+
+    function loadLevel(idx, keepScore = true) {
+      const lvl = LEVELS[idx];
+      state.levelIdx = idx;
+      state.timeLeft = lvl.timeLimit;
+      state.nerve = 100;
+      state.stepsLogged = 0;
+      state.phase = "EXPANSION";
+      state.phaseTimer = 7.0;
+      state.bannerMsg = lvl.name;
+      state.bannerTimer = 2.0;
+      if (!keepScore) state.score = 0;
+      state.player = { ...lvl.player };
+      state.floes = lvl.floes.map((f) => ({ ...f }));
+      state.shafts = lvl.shafts.map((s) => ({ ...s }));
+      state.rigs = lvl.rigs.map((r) => ({ ...r }));
+      state.icebergs = lvl.icebergs.map((b) => ({ ...b }));
+      updateHud();
+    }
+
+    function updateHud() {
+      levelVal.textContent = `${state.levelIdx + 1} / ${LEVELS.length}`;
+      stepsVal.textContent = `${state.stepsLogged} / ${state.rigs.length}`;
+      phaseVal.textContent = state.phase;
+      phaseVal.style.color = state.phase === "EXPANSION" ? "#38bdf8" : "#c084fc";
+      nerveVal.textContent = `${Math.max(0, Math.round(state.nerve))}%`;
+      scoreVal.textContent = String(state.score).padStart(4, "0");
+      timerVal.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+    }
+
+    function showOverlay(title, desc, btnText) {
+      overlayTitle.textContent = title;
+      overlayDesc.textContent = desc;
+      startBtn.textContent = btnText;
+      overlay.classList.remove("hidden");
+    }
+
+    function startGame() {
+      overlay.classList.add("hidden");
+      state.running = true;
+      playTone(540, 0.1, "triangle");
+      canvas.focus();
+    }
+
+    startBtn.addEventListener("click", () => {
+      if (!state.running && (state.timeLeft <= 0 || state.nerve <= 0 || state.stepsLogged === 0)) {
+        loadLevel(0, false);
+      }
+      startGame();
+    });
+
+    restartBtn.addEventListener("click", () => {
+      loadLevel(0, false);
+      startGame();
+    });
+
+    soundBtn.addEventListener("click", () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = `Sound: ${soundOn ? "ON" : "OFF"}`;
+    });
+
+    let lastTime = performance.now();
+
+    function update(dt) {
+      if (!state.running) return;
+
+      state.timeLeft -= dt;
+      if (state.bannerTimer > 0) {
+        state.bannerTimer -= dt;
+        if (state.bannerTimer <= 0) state.bannerMsg = "";
+      }
+
+      // Cycle ambient temperature between EXPANSION and CONTRACTION phases
+      state.phaseTimer -= dt;
+      if (state.phaseTimer <= 0) {
+        state.phase = state.phase === "EXPANSION" ? "CONTRACTION" : "EXPANSION";
+        state.phaseTimer = state.phase === "EXPANSION" ? 7.0 : 6.0;
+        state.bannerMsg = `Ambient Shift: ${state.phase} Phase!`;
+        state.bannerTimer = 1.6;
+        playTone(state.phase === "EXPANSION" ? 420 : 280, 0.12, "sawtooth");
+      }
+
+      // Gradual horror / cold nerve drain (faster during CONTRACTION)
+      const drainRate = state.phase === "CONTRACTION" ? 3.4 : 2.1;
+      state.nerve = Math.max(0, state.nerve - drainRate * dt);
+
+      // Slow cooling of unmeasured boiling tubes
+      for (const rig of state.rigs) {
+        if (!rig.measured && rig.boil > 0) {
+          rig.boil = Math.max(0, rig.boil - 3.5 * dt);
+        }
+      }
+
+      // Player movement
+      let dx = 0;
+      let dy = 0;
+      if (keys.has("arrowleft") || keys.has("a")) dx -= 1;
+      if (keys.has("arrowright") || keys.has("d")) dx += 1;
+      if (keys.has("arrowup") || keys.has("w")) dy -= 1;
+      if (keys.has("arrowdown") || keys.has("s")) dy += 1;
+
+      if (dx !== 0 && dy !== 0) {
+        const inv = 1 / Math.SQRT2;
+        dx *= inv;
+        dy *= inv;
+      }
+
+      const speedMult = state.phase === "EXPANSION" ? 1.05 : 0.92;
+      state.player.x = Math.max(
+        state.player.r + 12,
+        Math.min(canvas.width - state.player.r - 12, state.player.x + dx * state.player.speed * speedMult * dt)
+      );
+      state.player.y = Math.max(
+        state.player.r + 12,
+        Math.min(canvas.height - state.player.r - 12, state.player.y + dy * state.player.speed * speedMult * dt)
+      );
+
+      // Calving icebergs (Level 2)
+      const icebergSpeedMult = state.phase === "CONTRACTION" ? 1.25 : 1.0;
+      for (const b of state.icebergs) {
+        b.y += b.vy * icebergSpeedMult * dt;
+        if (b.y < b.minY || b.y > b.maxY) {
+          b.vy *= -1;
+          b.y = Math.max(b.minY, Math.min(b.maxY, b.y));
+        }
+        if (Math.hypot(state.player.x - b.x, state.player.y - b.y) < state.player.r + b.r - 2) {
+          state.running = false;
+          updateHud();
+          playTone(140, 0.25, "sawtooth");
+          showOverlay(
+            "CRUSHED BY CALVING ICEBERG",
+            "A calving iceberg blocked the fjord channel. Time your movement between cycles and try again!",
+            "RETRY LEVEL"
+          );
+          return;
+        }
+      }
+
+      // Win condition for current level
+      if (state.stepsLogged >= state.rigs.length) {
+        state.score += Math.round(state.timeLeft * 10 + state.nerve * 3);
+        playTone(880, 0.15, "triangle");
+        if (state.levelIdx + 1 < LEVELS.length) {
+          loadLevel(state.levelIdx + 1, true);
+        } else {
+          state.running = false;
+          updateHud();
+          showOverlay(
+            "FJORD ELEVATION SURVEY COMPLETE",
+            `You measured every shaft across both glacial decks with final score ${state.score}!`,
+            "PLAY AGAIN"
+          );
+          return;
+        }
+      }
+
+      // Lose conditions
+      if (state.nerve <= 0 || state.timeLeft <= 0) {
+        state.timeLeft = Math.max(0, state.timeLeft);
+        state.running = false;
+        updateHud();
+        playTone(165, 0.25, "sawtooth");
+        showOverlay(
+          state.nerve <= 0 ? "NERVE BROKEN IN THE FJORD" : "SURVEY TIME EXPIRED",
+          "The dark fjord claimed the expedition before all elevation steps were logged.",
+          "RETRY SIMULATION"
+        );
+        return;
+      }
+
+      updateHud();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Dark fjord water backdrop
+      ctx.fillStyle = state.phase === "EXPANSION" ? "#071220" : "#0b091a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Vertical shafts
+      for (const s of state.shafts) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(s.x, s.y, s.w, s.h);
+        ctx.strokeRect(s.x, s.y, s.w, s.h);
+
+        ctx.fillStyle = "#64748b";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(s.label, s.x + s.w / 2, s.y - 8);
+      }
+
+      // Glacier floes
+      const expandOffset = state.phase === "EXPANSION" ? 6 : -4;
+      for (const f of state.floes) {
+        ctx.fillStyle = "#13293d";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.fillRect(f.x - expandOffset / 2, f.y, f.w + expandOffset, f.h);
+        ctx.strokeRect(f.x - expandOffset / 2, f.y, f.w + expandOffset, f.h);
+      }
+
+      // Hypsometer rigs
+      for (const r of state.rigs) {
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 24, 0, Math.PI * 2);
+        ctx.fillStyle = r.measured ? "rgba(34, 197, 94, 0.28)" : "rgba(251, 191, 36, 0.22)";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = r.measured ? "#4ade80" : "#fbbf24";
+        ctx.stroke();
+
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(r.measured ? `${r.elev}m OK` : `${Math.round(r.boil)}%`, r.x, r.y + 4);
+      }
+
+      // Calving icebergs
+      for (const b of state.icebergs) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#f43f5e";
+        ctx.stroke();
+      }
+
+      // Player
+      ctx.beginPath();
+      ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      // Phase timer & banner
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`Phase Shift In: ${state.phaseTimer.toFixed(1)}s`, 18, 24);
+
+      if (state.bannerMsg) {
+        ctx.fillStyle = "rgba(13, 21, 34, 0.9)";
+        ctx.fillRect(180, 40, 480, 28);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.strokeRect(180, 40, 480, 28);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(state.bannerMsg, 420, 59);
+      }
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    loadLevel(0, false);
+    render();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
