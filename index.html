@@ -178,8 +178,11 @@
     const nerveVal = document.getElementById("nerveVal");
     const scoreVal = document.getElementById("scoreVal");
     const timerVal = document.getElementById("timerVal");
+    const bestVal = document.getElementById("bestVal");
 
     let soundOn = true;
+    let best = 0;
+    try { best = Number(localStorage.getItem("fjordHypsometerBest")) || 0; } catch (_) {}
     let audioCtx = null;
 
     function playTone(freq = 360, dur = 0.1, type = "sine") {
@@ -355,6 +358,7 @@
       phaseVal.style.color = state.phase === "EXPANSION" ? "#38bdf8" : "#c084fc";
       nerveVal.textContent = `${Math.max(0, Math.round(state.nerve))}%`;
       scoreVal.textContent = String(state.score).padStart(4, "0");
+      bestVal.textContent = String(best).padStart(4, "0");
       timerVal.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
     }
 
