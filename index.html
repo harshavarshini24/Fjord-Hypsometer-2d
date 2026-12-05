@@ -480,6 +480,7 @@
         }
         if (Math.hypot(state.player.x - b.x, state.player.y - b.y) < state.player.r + b.r - 2) {
           state.running = false;
+          saveBest();
           updateHud();
           playTone(140, 0.25, "sawtooth");
           showOverlay(
@@ -514,6 +515,7 @@
       if (state.nerve <= 0 || state.timeLeft <= 0) {
         state.timeLeft = Math.max(0, state.timeLeft);
         state.running = false;
+        saveBest();
         updateHud();
         playTone(165, 0.25, "sawtooth");
         showOverlay(
