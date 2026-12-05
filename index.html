@@ -499,6 +499,7 @@
           loadLevel(state.levelIdx + 1, true);
         } else {
           state.running = false;
+          saveBest();
           updateHud();
           showOverlay(
             "FJORD ELEVATION SURVEY COMPLETE",
