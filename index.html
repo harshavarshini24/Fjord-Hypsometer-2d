@@ -573,6 +573,14 @@
         ctx.strokeStyle = r.measured ? "#4ade80" : "#fbbf24";
         ctx.stroke();
 
+        if (!r.measured && r.boil > 0) {
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 30, -Math.PI / 2, -Math.PI / 2 + (r.boil / 100) * Math.PI * 2);
+          ctx.strokeStyle = "#f97316";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
         ctx.fillStyle = "#f8fafc";
         ctx.font = "bold 11px sans-serif";
         ctx.textAlign = "center";
