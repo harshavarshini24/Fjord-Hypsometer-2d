@@ -362,6 +362,13 @@
       timerVal.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
     }
 
+    function saveBest() {
+      if (state.score > best) {
+        best = state.score;
+        try { localStorage.setItem("fjordHypsometerBest", String(best)); } catch (_) {}
+      }
+    }
+
     function showOverlay(title, desc, btnText) {
       overlayTitle.textContent = title;
       overlayDesc.textContent = desc;
