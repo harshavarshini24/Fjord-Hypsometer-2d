@@ -584,6 +584,15 @@
       ctx.textAlign = "left";
       ctx.fillText(`Phase Shift In: ${state.phaseTimer.toFixed(1)}s`, 18, 24);
 
+      if (paused) {
+        ctx.fillStyle = "rgba(5, 9, 17, 0.6)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#e0f2fe";
+        ctx.font = "bold 32px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PAUSED", canvas.width / 2, canvas.height / 2);
+      }
+
       if (state.bannerMsg) {
         ctx.fillStyle = "rgba(13, 21, 34, 0.9)";
         ctx.fillRect(180, 40, 480, 28);
