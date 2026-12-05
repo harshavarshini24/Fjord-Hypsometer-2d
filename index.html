@@ -242,6 +242,12 @@
 
     window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
 
+    // Shortcut keys
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "p") togglePause();
+    });
+
     document.querySelectorAll(".dpad button[data-dir]").forEach((btn) => {
       const map = { up: "arrowup", down: "arrowdown", left: "arrowleft", right: "arrowright" };
       const keyName = map[btn.dataset.dir];
