@@ -606,11 +606,14 @@
       // Player
       ctx.beginPath();
       ctx.arc(state.player.x, state.player.y, state.player.r, 0, Math.PI * 2);
+      ctx.shadowColor = "#38bdf8";
+      ctx.shadowBlur = 14;
       ctx.fillStyle = "#38bdf8";
       ctx.fill();
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#ffffff";
       ctx.stroke();
+      ctx.shadowBlur = 0;
 
       // Phase timer & banner
       ctx.fillStyle = "#cbd5e1";
