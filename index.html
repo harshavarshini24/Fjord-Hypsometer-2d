@@ -359,6 +359,7 @@
       phaseVal.textContent = state.phase;
       phaseVal.style.color = state.phase === "EXPANSION" ? "#38bdf8" : "#c084fc";
       nerveVal.textContent = `${Math.max(0, Math.round(state.nerve))}%`;
+      nerveVal.classList.toggle("low", state.running && state.nerve <= 25);
       scoreVal.textContent = String(state.score).padStart(4, "0");
       bestVal.textContent = String(best).padStart(4, "0");
       timerVal.textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
