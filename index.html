@@ -246,6 +246,7 @@
     window.addEventListener("keydown", (e) => {
       const k = e.key.toLowerCase();
       if (k === "p") togglePause();
+      if (k === "r") restartBtn.click();
     });
 
     document.querySelectorAll(".dpad button[data-dir]").forEach((btn) => {
