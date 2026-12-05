@@ -585,6 +585,11 @@
         ctx.font = "bold 11px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText(r.measured ? `${r.elev}m OK` : `${Math.round(r.boil)}%`, r.x, r.y + 4);
+
+        if (!r.measured && Math.hypot(state.player.x - r.x, state.player.y - r.y) <= 78) {
+          ctx.fillStyle = "#fde68a";
+          ctx.fillText("SPACE", r.x, r.y - 34);
+        }
       }
 
       // Calving icebergs
