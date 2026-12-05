@@ -198,7 +198,7 @@
     const keys = new Set();
 
     function boilNearestRig() {
-      if (!state.running) return;
+      if (!state.running || paused) return;
       let nearest = null;
       let bestDist = 78;
       for (const rig of state.rigs) {
