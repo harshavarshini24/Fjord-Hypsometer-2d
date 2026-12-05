@@ -358,6 +358,8 @@
     function startGame() {
       overlay.classList.add("hidden");
       state.running = true;
+      paused = false;
+      pauseBtn.textContent = "Pause";
       playTone(540, 0.1, "triangle");
       canvas.focus();
     }
