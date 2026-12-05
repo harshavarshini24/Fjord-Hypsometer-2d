@@ -444,6 +444,7 @@
 
     let lastTime = performance.now();
 
+    // Runs every frame: timers, phase cycle, movement and win/lose checks
     function update(dt) {
       if (!state.running || paused) return;
 
